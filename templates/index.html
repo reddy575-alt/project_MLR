@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route 985 — Daily Demand Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt-950:#0b0e13;
+    --asphalt-900:#10141b;
+    --asphalt-800:#171d26;
+    --asphalt-700:#1e2530;
+    --hairline:#2a323f;
+    --hairline-soft:#232a35;
+
+    /* ---- Gold accent system ---- */
+    --gold-100:#fbe3a1;
+    --gold-300:#f3c565;
+    --gold-500:#e0a83c;
+    --gold-700:#b9822a;
+    --gold-gradient: linear-gradient(135deg, var(--gold-100) 0%, var(--gold-300) 45%, var(--gold-700) 100%);
+    --gold-gradient-soft: linear-gradient(135deg, rgba(251,227,161,0.16), rgba(185,130,42,0.05));
+
+    --alert-red:#e0636a;
+    --text-primary:#e9ecf1;
+    --text-muted:#8892a3;
+    --text-faint:#4d5566;
+    --radius:8px;
+    --shadow-panel: 0 1px 0 rgba(255,255,255,0.02) inset, 0 12px 32px -20px rgba(0,0,0,0.7);
+  }
+
+  *{box-sizing:border-box;}
+  ::selection{background:var(--gold-500); color:var(--asphalt-950);}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(224,168,60,0.09), transparent 60%),
+      var(--asphalt-950);
+    color:var(--text-primary);
+    font-family:'IBM Plex Sans', sans-serif;
+    padding:56px 20px 90px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  a{color:inherit;}
+
+  .kiosk{
+    max-width:920px;
+    margin:0 auto;
+  }
+
+  /* ---------- Header / signage bar ---------- */
+  .sign{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:18px;
+    padding-bottom:20px;
+    margin-bottom:6px;
+    border-bottom:1px solid var(--hairline);
+  }
+
+  .shield{
+    flex:none;
+    width:56px;
+    height:56px;
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,0.45));
+  }
+
+  .sign-text{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    min-width:0;
+    flex:1 1 260px;
+  }
+
+  .sign .route{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:clamp(20px, 3.6vw, 30px);
+    letter-spacing:0.3px;
+    text-transform:uppercase;
+    line-height:1.2;
+  }
+  .sign .route span{
+    background:var(--gold-gradient);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .sign .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:2px;
+    color:var(--text-muted);
+    text-transform:uppercase;
+  }
+
+  .status-pill{
+    margin-left:auto;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    border:1px solid var(--hairline);
+    border-radius:999px;
+    padding:7px 13px;
+    flex:none;
+  }
+  .status-pill .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--gold-gradient);
+    box-shadow:0 0 8px rgba(224,168,60,0.75);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:0.35;}
+  }
+
+  .subhead{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    line-height:1.6;
+    color:var(--text-muted);
+    margin:20px 0 36px;
+    max-width:64ch;
+  }
+  .subhead b{color:var(--text-primary); font-weight:600;}
+
+  /* ---------- Form panels ---------- */
+  fieldset{
+    border:1px solid var(--hairline);
+    background:linear-gradient(180deg, var(--asphalt-800), var(--asphalt-900));
+    border-radius:var(--radius);
+    padding:24px 26px 28px;
+    margin:0 0 20px;
+    box-shadow:var(--shadow-panel);
+  }
+
+  .legend-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:-2px 0 20px;
+  }
+  .legend-row .chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:1px;
+    color:var(--asphalt-950);
+    background:var(--gold-gradient);
+    border-radius:4px;
+    padding:3px 7px;
+    font-weight:600;
+  }
+  legend{
+    display:none; /* replaced by .legend-row for full styling control */
+  }
+  .legend-row h2{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--text-primary);
+    margin:0;
+  }
+  .legend-row .hint{
+    margin-left:auto;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-faint);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:18px 20px;
+  }
+
+  .field{position:relative;}
+
+  .field label{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:1.1px;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-bottom:8px;
+  }
+  .field label .range{
+    font-size:9.5px;
+    color:var(--text-faint);
+    letter-spacing:0.5px;
+    text-transform:none;
+  }
+
+  .field input{
+    width:100%;
+    background:var(--asphalt-700);
+    border:1px solid var(--hairline);
+    border-radius:6px;
+    color:var(--text-primary);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14.5px;
+    padding:11px 12px;
+    transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .field input::placeholder{color:var(--text-faint);}
+  .field input:hover{border-color:#4a4030;}
+  .field input:focus{
+    outline:none;
+    border-color:var(--gold-500);
+    background:var(--asphalt-800);
+    box-shadow:0 0 0 3px rgba(224,168,60,0.16);
+  }
+  .field input:invalid:not(:placeholder-shown){
+    border-color:var(--alert-red);
+  }
+  .field input:invalid:not(:placeholder-shown) ~ .field-error{
+    display:block;
+  }
+
+  .field .field-error{
+    display:none;
+    margin-top:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.4px;
+    color:var(--alert-red);
+  }
+
+  /* ---------- Submit ---------- */
+  .submit-row{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    justify-content:center;
+    margin:34px 0 6px;
+    flex-wrap:wrap;
+  }
+
+  button.predict{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--asphalt-950);
+    background:var(--gold-gradient);
+    border:none;
+    border-radius:6px;
+    padding:15px 44px;
+    cursor:pointer;
+    box-shadow:0 0 0 0 rgba(224,168,60,0.45);
+    transition:transform .12s ease, box-shadow .2s ease, filter .15s ease;
+  }
+  button.predict:hover{
+    filter:brightness(1.08);
+    box-shadow:0 6px 24px -4px rgba(224,168,60,0.5);
+  }
+  button.predict:active{transform:translateY(1px);}
+  button.predict:focus-visible{
+    outline:3px solid var(--gold-100);
+    outline-offset:3px;
+  }
+  button.predict:disabled{
+    opacity:0.55;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+
+  .submit-hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-faint);
+    letter-spacing:0.5px;
+  }
+
+  .error-msg{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    color:var(--alert-red);
+    margin-top:16px;
+    display:none;
+  }
+
+  /* ---------- Readout ---------- */
+  .readout{
+    margin-top:38px;
+    border:1px solid var(--hairline);
+    background:var(--asphalt-950);
+    border-radius:var(--radius);
+    padding:30px 24px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+    box-shadow:var(--shadow-panel);
+  }
+  .readout::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+  }
+  .readout .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-bottom:16px;
+  }
+  .digits{
+    display:flex;
+    justify-content:center;
+    align-items:baseline;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .digit{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:clamp(36px, 7vw, 56px);
+    background:var(--gold-gradient);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 0 14px rgba(224,168,60,0.45));
+    background-color:#1a1608;
+    border:1px solid #332c14;
+    border-radius:5px;
+    padding:4px 11px;
+    min-width:0.9ch;
+    opacity:0;
+    transform:translateY(6px);
+    animation:flipIn .35s ease forwards;
+  }
+  .digit.unit{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    font-size:15px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    background:none;
+    -webkit-background-clip:initial;
+    background-clip:initial;
+    border:none;
+    box-shadow:none;
+    filter:none;
+    padding:0 0 6px 8px;
+    opacity:1;
+    transform:none;
+    animation:none;
+    align-self:flex-end;
+  }
+  @keyframes flipIn{
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  .readout .empty{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--text-faint);
+    letter-spacing:1px;
+  }
+
+  footer{
+    text-align:center;
+    margin-top:40px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--text-faint);
+    letter-spacing:1.2px;
+  }
+
+  @media (max-width:520px){
+    .status-pill{margin-left:0;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .digit{animation:none; opacity:1; transform:none;}
+    .status-pill .dot{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="kiosk">
+
+  <div class="sign">
+    <svg class="shield" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="goldStroke" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fbe3a1"/>
+          <stop offset="45%" stop-color="#f3c565"/>
+          <stop offset="100%" stop-color="#b9822a"/>
+        </linearGradient>
+      </defs>
+      <path d="M32 2 L60 12 L60 30 C60 46 48 58 32 62 C16 58 4 46 4 30 L4 12 Z"
+            fill="#171d26" stroke="url(#goldStroke)" stroke-width="2"/>
+      <text x="32" y="38" text-anchor="middle" font-family="Oswald, sans-serif"
+            font-weight="700" font-size="19" fill="url(#goldStroke)">985</text>
+    </svg>
+    <div class="sign-text">
+      <div class="route">~~ BIKE RENTAL FORECAST — Route <span>985</span></div>
+      <div class="tag">Capital Bikeshare · Linear Regression Forecast</div>
+    </div>
+    <div class="status-pill"><span class="dot"></span>Model online</div>
+  </div>
+
+  <p class="subhead">Enter today's calendar, weather, and rider conditions below. The model returns a forecast of <b>total daily rentals (cnt)</b> for this route.</p>
+
+  <form id="mlrForm" action="/predict" method="POST">
+
+    <fieldset>
+      <div class="legend-row">
+        <span class="chip">CAL</span>
+        <h2>Date &amp; Calendar</h2>
+        <span class="hint">7 fields</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="instant">Instant <span class="range">record id</span></label>
+          <input type="number" step="any" id="instant" name="instant" placeholder="e.g. 732" required>
+        </div>
+        <div class="field">
+          <label for="season">Season <span class="range">1–4</span></label>
+          <input type="number" step="1" min="1" max="4" id="season" name="season" placeholder="1–4" required>
+          <div class="field-error">Must be 1–4</div>
+        </div>
+        <div class="field">
+          <label for="yr">Year <span class="range">0 / 1</span></label>
+          <input type="number" step="1" min="0" max="1" id="yr" name="yr" placeholder="0 / 1" required>
+          <div class="field-error">Must be 0 or 1</div>
+        </div>
+        <div class="field">
+          <label for="mnth">Month <span class="range">1–12</span></label>
+          <input type="number" step="1" min="1" max="12" id="mnth" name="mnth" placeholder="1–12" required>
+          <div class="field-error">Must be 1–12</div>
+        </div>
+        <div class="field">
+          <label for="weekday">Weekday <span class="range">0–6</span></label>
+          <input type="number" step="1" min="0" max="6" id="weekday" name="weekday" placeholder="0–6" required>
+          <div class="field-error">Must be 0–6</div>
+        </div>
+        <div class="field">
+          <label for="holiday">Holiday <span class="range">0 / 1</span></label>
+          <input type="number" step="1" min="0" max="1" id="holiday" name="holiday" placeholder="0 / 1" required>
+          <div class="field-error">Must be 0 or 1</div>
+        </div>
+        <div class="field">
+          <label for="workingday">Working day <span class="range">0 / 1</span></label>
+          <input type="number" step="1" min="0" max="1" id="workingday" name="workingday" placeholder="0 / 1" required>
+          <div class="field-error">Must be 0 or 1</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <div class="legend-row">
+        <span class="chip">WX</span>
+        <h2>Weather Conditions</h2>
+        <span class="hint">5 fields</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="weathersit">Weather situation <span class="range">1–4</span></label>
+          <input type="number" step="1" min="1" max="4" id="weathersit" name="weathersit" placeholder="1–4" required>
+          <div class="field-error">Must be 1–4</div>
+        </div>
+        <div class="field">
+          <label for="temp">Temp (norm.) <span class="range">0.00–1.00</span></label>
+          <input type="number" step="any" min="0" max="1" id="temp" name="temp" placeholder="0.00–1.00" required>
+          <div class="field-error">Must be 0.00–1.00</div>
+        </div>
+        <div class="field">
+          <label for="atemp">Feels-like temp <span class="range">0.00–1.00</span></label>
+          <input type="number" step="any" min="0" max="1" id="atemp" name="atemp" placeholder="0.00–1.00" required>
+          <div class="field-error">Must be 0.00–1.00</div>
+        </div>
+        <div class="field">
+          <label for="hum">Humidity <span class="range">0.00–1.00</span></label>
+          <input type="number" step="any" min="0" max="1" id="hum" name="hum" placeholder="0.00–1.00" required>
+          <div class="field-error">Must be 0.00–1.00</div>
+        </div>
+        <div class="field">
+          <label for="windspeed">Windspeed <span class="range">0.00–1.00</span></label>
+          <input type="number" step="any" min="0" max="1" id="windspeed" name="windspeed" placeholder="0.00–1.00" required>
+          <div class="field-error">Must be 0.00–1.00</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <div class="legend-row">
+        <span class="chip">RID</span>
+        <h2>Rider Counts</h2>
+        <span class="hint">2 fields</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="casual">Casual riders</label>
+          <input type="number" step="any" min="0" id="casual" name="casual" placeholder="e.g. 331" required>
+        </div>
+        <div class="field">
+          <label for="registered">Registered riders</label>
+          <input type="number" step="any" min="0" id="registered" name="registered" placeholder="e.g. 654" required>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="submit-row">
+      <button type="submit" class="predict" id="predictBtn">Predict cnt</button>
+      <span class="submit-hint">Runs the model and reloads with your forecast</span>
+    </div>
+    <p class="error-msg" id="errorMsg"></p>
+  </form>
+
+  <div class="readout">
+    <div class="label">Predicted Daily Rentals</div>
+    {% if prediction is not none %}
+      <div class="digits" id="digitsWrap"></div>
+    {% else %}
+      <div class="empty" id="emptyMsg">— · — · — · — awaiting input</div>
+    {% endif %}
+  </div>
+
+  <footer>CAPITAL BIKESHARE NETWORK · MULTIPLE LINEAR REGRESSION FORECAST</footer>
+</div>
+
+<script>
+  const form = document.getElementById('mlrForm');
+  const btn = document.getElementById('predictBtn');
+  const errorMsg = document.getElementById('errorMsg');
+
+  // Block non-numeric keystrokes on every number input
+  form.querySelectorAll('input[type="number"]').forEach(function (input) {
+    input.addEventListener('keydown', function (e) {
+      const allowed = ['Backspace','Delete','Tab','Escape','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','.','-'];
+      if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return;
+      if (!/^[0-9]$/.test(e.key)) e.preventDefault();
+    });
+    input.addEventListener('paste', function (e) {
+      const pasted = (e.clipboardData || window.clipboardData).getData('text');
+      if (!/^-?\d*\.?\d*$/.test(pasted)) e.preventDefault();
+    });
+  });
+
+  function showDigits(value) {
+    const digitsWrap = document.getElementById('digitsWrap');
+    if (!digitsWrap) return;
+    const rounded = Math.round(value).toString();
+    digitsWrap.innerHTML = '';
+    rounded.split('').forEach(function (ch, i) {
+      const span = document.createElement('span');
+      span.className = 'digit';
+      span.textContent = ch;
+      span.style.animationDelay = (i * 0.06) + 's';
+      digitsWrap.appendChild(span);
+    });
+    const unit = document.createElement('span');
+    unit.className = 'digit unit';
+    unit.textContent = 'bikes';
+    digitsWrap.appendChild(unit);
+    digitsWrap.style.display = 'flex';
+  }
+
+  // Client-side validation only — the browser performs a normal form POST
+  // to /predict (application/x-www-form-urlencoded), matching what the
+  // Flask backend reads via request.form.values().
+  form.addEventListener('submit', function (e) {
+    let hasInvalid = false;
+    const invalidLabels = [];
+
+    form.querySelectorAll('input[type="number"]').forEach(function (input) {
+      const val = input.value;
+      const num = Number(val);
+
+      if (val === '' || isNaN(num)) {
+        hasInvalid = true;
+        invalidLabels.push(input.name);
+        return;
+      }
+
+      const hasMin = input.min !== '';
+      const hasMax = input.max !== '';
+      if ((hasMin && num < Number(input.min)) || (hasMax && num > Number(input.max))) {
+        hasInvalid = true;
+        invalidLabels.push(input.name);
+      }
+    });
+
+    if (hasInvalid) {
+      e.preventDefault();
+      errorMsg.textContent = 'Please fix out-of-range values: ' + invalidLabels.join(', ');
+      errorMsg.style.display = 'block';
+      return;
+    }
+
+    errorMsg.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Predicting…';
+  });
+
+  // If Flask rendered a prediction into this page load, show it immediately.
+  {% if prediction is not none %}
+    showDigits({{ prediction[0] }});
+  {% endif %}
+</script>
+</body>
+</html>
