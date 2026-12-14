@@ -1,28 +1,38 @@
-# House Price Prediction using Multiple Linear Regression
+# Bike Rental Demand Prediction using Multiple Linear Regression
 
-A machine learning web application that predicts house prices from user-provided input features using a trained Multiple Linear Regression model.
+A machine learning web application that forecasts daily bike rental demand using calendar, weather, and rider-related input features. The trained Multiple Linear Regression model is served through a Flask application.
 
 ## Overview
 
-This project demonstrates a practical ML deployment workflow: loading a saved model, accepting form data through a Flask application, generating a prediction, and displaying the result through an HTML interface.
+This project is based on the Capital Bikeshare daily rental dataset. Users enter calendar details, weather conditions, and rider counts in a web form. The Flask application passes the submitted values to the saved regression model and displays the predicted daily rental count.
 
 ## Tech Stack
 
 - **Python** – application logic
 - **Pandas / NumPy** – data and numerical operations
-- **Scikit-learn** – machine learning model
-- **Flask** – web application and request handling
-- **HTML / CSS** – user interface
+- **Scikit-learn** – Multiple Linear Regression model
+- **Flask** – web application and form handling
+- **HTML / CSS / JavaScript** – user interface and client-side validation
 - **Pickle** – loading the trained model
 - **Render** – deployment
+
+## Input Features
+
+The application accepts 14 input values covering:
+
+- **Calendar:** instant, season, year, month, weekday, holiday, and working day
+- **Weather:** weather situation, normalized temperature, feels-like temperature, humidity, and windspeed
+- **Rider counts:** casual and registered riders
+
+The model returns a predicted daily rental count (`cnt`).
 
 ## Application Flow
 
 1. Open the web application.
-2. Enter the required house features in the form.
-3. Flask receives the submitted values.
-4. The values are converted to numeric inputs and passed to the trained model.
-5. The predicted house price is displayed on the page.
+2. Enter the calendar, weather, and rider information.
+3. Submit the form.
+4. Flask reads the submitted values and passes them to the saved model.
+5. The predicted daily rental count is displayed on the page.
 
 ## Run Locally
 
@@ -35,7 +45,7 @@ python -m venv venv
 Activate the environment on Windows:
 
 ```bash
-venv\Scripts\activate
+venv\\Scripts\\activate
 ```
 
 Install dependencies and start the application:
@@ -49,7 +59,7 @@ Open http://127.0.0.1:5000 in your browser.
 
 ## Live Demo
 
-[Open the deployed application](https://project-mlr.onrender.com/)
+[Open the Bike Rental Forecast application](https://project-mlr.onrender.com/)
 
 ## Repository Structure
 
@@ -66,8 +76,8 @@ project_MLR/
 ## Notes
 
 - The trained model is loaded from `model_mlr.pkl`.
-- The Flask application exposes a home page and a prediction route.
-- This project is intended for learning and demonstration. Prediction quality depends on the training data and model validation.
+- The Flask application provides a home page and a `/predict` route.
+- This project is intended for learning and demonstration. Prediction quality depends on the training data, selected input features, and model validation.
 
 ## Author
 
